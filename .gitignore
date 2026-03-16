@@ -200,8 +200,9 @@ cython_debug/
 
 # ── MarketPulse AI Project ──────────────────────────
 
-# Claude Code session data (may contain pre-signed URLs / temp credentials)
+# IDE session data
 .claude/
+.cursor/
 
 # Runtime log files (never commit logs)
 *.log
