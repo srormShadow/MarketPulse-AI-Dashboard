@@ -543,10 +543,6 @@ const DataManagement = () => {
         subtitle="Upload CSV files and validate before retraining"
         icon={<FileSpreadsheet size={18} />}
       >
-        <div className="mb-6 rounded-xl border border-sky-500/20 bg-sky-500/8 px-4 py-3 text-xs text-[var(--text-2)]">
-          Demo data has been removed from the retailer workflow. Upload your own CSVs or connect Shopify to populate the dashboard with tenant-isolated data.
-        </div>
-
         {/* Two-step upload */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
