@@ -122,9 +122,10 @@ async def ingest_csv(
     except Exception as exc:
         repo.rollback()
         logger.exception("Unhandled ingestion failure")
+        detail = str(exc) if str(exc) else type(exc).__name__
         raise CsvIngestionError(
-            "Data ingestion failed due to an internal error",
-            validation_errors=[{"field": "file", "issue": "Data ingestion failed due to an internal error"}],
+            f"Data ingestion failed: {detail}",
+            validation_errors=[{"field": "file", "issue": f"Data ingestion failed: {detail}"}],
         ) from exc
 
     metadata = asdict(metrics)
@@ -232,6 +233,9 @@ def _upsert_skus(dataframe: pd.DataFrame, repo: DataRepository, metrics: Ingesti
     frame["cost"] = pd.to_numeric(frame["cost"], errors="coerce")
     frame["current_inventory"] = pd.to_numeric(frame["current_inventory"], errors="coerce")
 
+    # Truncate sku_id to DB column limit (64 chars) to avoid IntegrityError on large datasets
+    frame["sku_id"] = frame["sku_id"].str[:64]
+
     inventory_non_integer = frame["current_inventory"].notna() & (frame["current_inventory"] % 1 != 0)
     invalid_mask = (
         frame["sku_id"].eq("")
@@ -242,14 +246,21 @@ def _upsert_skus(dataframe: pd.DataFrame, repo: DataRepository, metrics: Ingesti
         | frame["current_inventory"].isna()
         | inventory_non_integer
         | frame["current_inventory"].lt(0)
-        | frame["cost"].ge(frame["mrp"])
     )
+
+    # Warn about cost >= mrp (loss leaders / clearance items) but do not drop
+    cost_ge_mrp_mask = frame["cost"].notna() & frame["mrp"].notna() & frame["cost"].ge(frame["mrp"])
+    if cost_ge_mrp_mask.any():
+        logger.warning(
+            "SKU rows with cost >= mrp detected | count=%s | rows retained",
+            int(cost_ge_mrp_mask.sum()),
+        )
 
     dropped_invalid = int(invalid_mask.sum())
     metrics.invalid_rows_dropped += dropped_invalid
     if dropped_invalid > 0:
         logger.warning(
-            "Invalid SKU rows dropped | count=%s | rules=[current_inventory>=0,cost<mrp,types]",
+            "Invalid SKU rows dropped | count=%s | rules=[current_inventory>=0,types]",
             dropped_invalid,
         )
 

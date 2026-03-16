@@ -1,0 +1,4 @@
+sku_id,product_name,category,mrp,cost,current_inventory
+SKU_LOSS1,Loss Leader Item,Grocery,100.0,100.0,50
+SKU_LOSS2,Clearance Item,Grocery,80.0,90.0,20
+SKU_NORMAL,Normal Item,Grocery,150.0,100.0,100

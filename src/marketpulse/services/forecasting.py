@@ -206,7 +206,9 @@ def forecast_next_n_days(
         logger.exception("Failed to load model from S3 for category=%s", category)
 
     if model is None or scaler is None:
-        raise ValueError(f"Model not found or invalid for category={category}. Please trigger a training job first.")
+        # No cached model found — train inline from historical data
+        logger.info("No cached model for category=%s; training inline", category)
+        model, scaler = train_model(X_train, y_train)
 
     last_date = pd.to_datetime(full_df["date"].max())
     last_time_index = int(full_df["time_index"].max())
