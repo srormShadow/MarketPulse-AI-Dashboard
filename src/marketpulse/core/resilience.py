@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import logging
 
+import httpx
 from tenacity import (
     RetryCallState,
     retry,
@@ -34,7 +35,10 @@ def _log_retry(retry_state: RetryCallState) -> None:
 # Shopify API resilience
 # ---------------------------------------------------------------------------
 shopify_retry = retry(
-    retry=retry_if_exception_type((ConnectionError, TimeoutError, OSError)),
+    retry=retry_if_exception_type((
+        ConnectionError, TimeoutError, OSError,
+        httpx.ConnectError, httpx.TimeoutException,
+    )),
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=1, max=10),
     before_sleep=_log_retry,
